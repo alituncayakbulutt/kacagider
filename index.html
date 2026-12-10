@@ -1930,7 +1930,22 @@ html[data-theme="dark"] .kg-main-nav a:not(.active):hover{color:#d9fbe6!importan
 
 <script src="/assets/site-footer.js?v=20260904-1" defer></script>
 <!-- KaçaGider FAZ 7: Mobile V3 final responsive layer -->
-<link rel="stylesheet" href="/assets/mobile-v3.css?v=20260904-1">
+<style>html,body{max-width:100%}img,video,canvas,svg{max-width:100%}</style>
+<link rel="stylesheet" href="/assets/mobile-v3.css?v=20260904-1" media="(max-width:980px), (prefers-reduced-motion: reduce)">
+<style id="kg-query-wizard">
+#viewHome.category-selected .layout.kg-query-layout{display:block!important;max-width:1040px!important;margin-left:auto!important;margin-right:auto!important}
+#viewHome.category-selected .layout.kg-query-layout>.side{display:none!important}
+#viewHome.category-selected .layout.kg-query-layout>#phonePanel{width:100%!important;max-width:none!important}
+#phonePanel[data-kg-wizard="1"]{overflow:hidden}
+.kg-query-progress{padding:18px 32px 0;color:#07833d;font-size:12px;font-weight:900;letter-spacing:.05em}
+.kg-query-progress div{height:6px;margin-top:9px;overflow:hidden;border-radius:99px;background:#e8edf0}
+.kg-query-progress i{display:block;height:100%;border-radius:99px;background:#10b85a;transition:width .2s ease}
+.kg-query-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 32px}
+.kg-query-nav button{min-width:135px;padding:13px 18px;border-radius:11px;font:inherit;font-weight:850;cursor:pointer}
+.kg-query-back{border:1px solid #d7dfe3;background:#f4f6f7;color:#172033}
+.kg-query-next{border:0;background:#0caf51;color:#fff}
+@media(max-width:720px){.kg-query-progress{padding:15px 18px 0}.kg-query-nav{padding:15px 18px}.kg-query-nav button{min-width:118px}}
+</style>
 <script src="/assets/site-trust-footer.js?v=20260904-3" defer></script>
 </head>
 <body class="fresh-start">
@@ -2036,7 +2051,7 @@ html[data-theme="dark"] .kg-main-nav a:not(.active):hover{color:#d9fbe6!importan
             </select>
           </div>
           <div class="field phone-storage-field"><label>Hafıza</label>
-            <select id="storage"><option>64</option><option selected>128</option><option>256</option><option>512</option><option value="1024">1024</option></select>
+            <select id="storage"><option value="" selected disabled>Seçiniz</option><option value="64">64</option><option value="128">128</option><option value="256">256</option><option value="512">512</option><option value="1024">1024</option></select>
           </div>
           <div class="field phone-registration-field"><label>Cihaz Kayıt Durumu</label>
             <div class="option-row" data-group="deviceRegistration"><button type="button" class="option active" data-value="tr">Türkiye Cihazı</button><button type="button" class="option" data-value="passport">Pasaport Kayıtlı</button></div>
@@ -3254,6 +3269,51 @@ const CATEGORY_META = {
   console:{name:"Oyun Konsolu", dbCategories:["Oyun Konsolu","PlayStation","Xbox"]}
 };
 
+
+function installQueryWizard(){
+  if(selectedCategory!=="phone") return;
+  var panel=document.getElementById("phonePanel");
+  var layout=document.querySelector("#viewHome.category-selected .layout");
+  if(!panel||!layout) return;
+  var wizard=panel.__kgQueryWizard;
+  if(wizard){wizard.current=0;wizard.render();return;}
+  var sections=Array.prototype.slice.call(panel.querySelectorAll(":scope > section.section"));
+  var calc=panel.querySelector(":scope > .calc-wrap");
+  if(sections.length<4||!calc) return;
+  panel.setAttribute("data-kg-wizard","1");
+  layout.classList.add("kg-query-layout");
+  var current=0,progress=document.createElement("div"),nav=document.createElement("div");
+  progress.className="kg-query-progress";
+  nav.className="kg-query-nav";
+  panel.insertBefore(progress,sections[0]);
+  panel.insertBefore(nav,calc);
+  function firstStepReady(){
+    var brand=document.getElementById("phoneBrand")?.value||"";
+    var model=document.getElementById("model")?.value||"";
+    var storage=document.getElementById("storage")?.value||"";
+    if(!brand){alert("Devam etmek için marka seç.");return false;}
+    if(!model){alert("Devam etmek için model seç.");return false;}
+    if(!storage){alert("Devam etmek için hafıza seç.");return false;}
+    return true;
+  }
+  function render(){
+    sections.forEach(function(section,index){section.style.display=index===current?"block":"none"});
+    progress.innerHTML='<span>ADIM '+(current+1)+' / '+sections.length+'</span><div><i style="width:'+(((current+1)/sections.length)*100)+'%"></i></div>';
+    nav.innerHTML=(current?'<button type="button" class="kg-query-back">← Geri</button>':'<span></span>')+(current<sections.length-1?'<button type="button" class="kg-query-next">Devam Et →</button>':'');
+    calc.style.display=current===sections.length-1?"block":"none";
+    var back=nav.querySelector(".kg-query-back"),next=nav.querySelector(".kg-query-next");
+    if(back) back.onclick=function(){current-=1;render();panel.scrollIntoView({behavior:"smooth",block:"start"})};
+    if(next) next.onclick=function(){if(current===0&&!firstStepReady())return;current+=1;render();panel.scrollIntoView({behavior:"smooth",block:"start"})};
+  }
+  wizard={render:render,get current(){return current},set current(value){current=value}};
+  panel.__kgQueryWizard=wizard;
+  render();
+}
+function resetQueryWizard(){
+  var panel=document.getElementById("phonePanel");
+  if(panel&&panel.__kgQueryWizard){panel.__kgQueryWizard.current=0;panel.__kgQueryWizard.render();}
+}
+
 async function selectCategory(category, btn){
   // Kart gizlenmeden önce odağı kaldır; aksi halde tarayıcı gizlenen
   // odak öğesini korumak için sayfayı kısa süreliğine aşağı kaydırabilir.
@@ -3276,6 +3336,7 @@ async function selectCategory(category, btn){
   document.getElementById("phonePanel").style.display=phone?"block":"none";
   document.getElementById("genericPanel").style.display=phone?"none":"block";
   if(phone) populatePhoneBrands();
+  if(phone) installQueryWizard();
 
   clearRightPanel();
 
@@ -3543,6 +3604,7 @@ function resetValuationState(){
 
   // Gerçek sıfırlama: Safari'nin son form değerlerini geri yüklemesine izin verme.
   populatePhoneBrands();
+  resetQueryWizard();
 
   const battery=document.getElementById("battery");
   if(battery) battery.value="";
